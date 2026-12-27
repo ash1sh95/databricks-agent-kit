@@ -15,6 +15,7 @@ scorer, so CI and a laptop produce numbers with zero setup.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,6 +27,21 @@ class EvalCase:
     question: str
     expected_tool: str | None = None
     expected_contains: list[str] = field(default_factory=list)
+    expected_tools: list[str] | None = None
+    expected_usd_cents: list[int] | None = None
+
+    def __post_init__(self):
+        if self.expected_tools is not None:
+            if not isinstance(self.expected_tools, list) or not all(
+                isinstance(t, str) and t for t in self.expected_tools
+            ):
+                raise ValueError("expected_tools must be a list of tool names")
+            if self.expected_tool and self.expected_tool not in self.expected_tools:
+                raise ValueError("expected_tool conflicts with expected_tools")
+        amounts = self.expected_usd_cents
+        if amounts is not None and (not isinstance(amounts, list) or
+                                    any(type(n) is not int or n < 0 for n in amounts)):
+            raise ValueError("expected_usd_cents must be a list of nonnegative integers")
 
     @classmethod
     def from_dict(cls, data: dict) -> EvalCase:
@@ -34,6 +50,8 @@ class EvalCase:
             question=data["question"],
             expected_tool=data.get("expected_tool"),
             expected_contains=list(data.get("expected_contains", [])),
+            expected_tools=data.get("expected_tools"),
+            expected_usd_cents=data.get("expected_usd_cents"),
         )
 
 
@@ -89,6 +107,14 @@ def load_dataset(path: str | Path) -> list[EvalCase]:
 
 def score_case(case: EvalCase, answer: str, tools_used: list[str]) -> CaseResult:
     reasons: list[str] = []
+    if case.expected_tools is not None and tools_used != case.expected_tools:
+        reasons.append(f"expected exact route {case.expected_tools}, got {tools_used}")
+    if case.expected_usd_cents is not None:
+        # Fixed, nonnegative USD display format used by the offline billing tool.
+        matches = re.findall(r"(?<![-+(])\$([0-9]{1,3}(?:,[0-9]{3})*|[0-9]+)\.([0-9]{2})(?!\w|[.,]\d)", answer)
+        cents = [int(dollars.replace(",", "")) * 100 + int(fraction) for dollars, fraction in matches]
+        if len(matches) != answer.count("$") or cents != case.expected_usd_cents:
+            reasons.append(f"expected USD cents in order: {case.expected_usd_cents}, got {cents}")
     if case.expected_tool and case.expected_tool not in tools_used:
         reasons.append(f"expected tool {case.expected_tool}, used {tools_used or 'none'}")
     lowered = answer.lower()

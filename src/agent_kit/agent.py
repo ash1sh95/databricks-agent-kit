@@ -115,7 +115,3 @@ def build_langgraph_agent(agent: Agent):
     )
     graph.add_edge("tool", "model")
     return graph.compile()
-
-
-def demo_main() -> None:  # pragma: no cover - console entry point
-    print("Run the full demo: PYTHONPATH=src:. python examples/workspace_insight_agent.py")

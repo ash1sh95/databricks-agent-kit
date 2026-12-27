@@ -20,10 +20,15 @@ langgraph = ["langgraph"]
 dev = ["pytest", "ruff"]
 
 [project.scripts]
-agent-kit-demo = "agent_kit.agent:demo_main"
+agent-kit-demo = "agent_kit_demo.workspace_insight_agent:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["agent_kit", "agent_kit_demo", "agent_kit_cases"]
+package-dir = {agent_kit = "src/agent_kit", agent_kit_demo = "examples", agent_kit_cases = "evals"}
+
+[tool.setuptools.package-data]
+agent_kit_demo = ["data/*.csv", "sample_docs/*.md"]
+agent_kit_cases = ["dataset.jsonl"]
 
 [tool.ruff]
 line-length = 110

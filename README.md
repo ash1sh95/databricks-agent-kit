@@ -21,14 +21,24 @@ that runs in CI with no workspace at all.
 
 ```bash
 git clone https://github.com/ash1sh95/databricks-agent-kit && cd databricks-agent-kit
-pip install -e .
+pip install -e ".[dev]"
 PYTHONPATH=src:. python examples/workspace_insight_agent.py   # full agent, offline
 PYTHONPATH=src:. python examples/run_evals.py                # 8 cases, scored
-pytest -q                                                      # 25 tests
+pytest -q
 ```
 
 Zero required dependencies — the core is pure stdlib Python 3.10+.
 Databricks, MLflow and LangGraph are optional extras behind interfaces.
+
+### What the tests enforce
+
+Run `agent-kit-demo` from an installed wheel without a checkout. The data is synthetic.
+The [original mutation study](https://github.com/ash1sh95/evalmutant/blob/main/docs/study.md)
+showed that checking only for a tool name and a dollar sign accepted wrong bills.
+The shipped cases now use `expected_tools` for exact routes (including `[]` for
+no call) and `expected_usd_cents` for the ordered total and service amounts.
+These are fixed-format checks, not a judge of arbitrary prose, tool arguments,
+or valid alternative routes. Omit these fields to retain legacy behavior.
 
 ## What you get
 

@@ -27,3 +27,11 @@ jobs:
         run: PYTHONPATH=src:. python examples/run_evals.py
       - name: Demo smoke test
         run: PYTHONPATH=src:. python examples/workspace_insight_agent.py > /dev/null
+      - name: Exercise real control plane and packaged demo
+        run: |
+          python -m pip install --force-reinstall . 'git+https://github.com/ash1sh95/agent-control-plane.git@20182ca1c2d13c54f82f305302d70bc698f6ddd0'
+          pytest -q tests/test_contracts.py
+          PYTHONPATH=. python examples/gated_agent.py
+          cd "$RUNNER_TEMP"
+          python -m agent_kit_demo.run_evals
+          agent-kit-demo | grep -F 'total spend $1,424.95'

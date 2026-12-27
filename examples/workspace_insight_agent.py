@@ -13,6 +13,7 @@ code does not change.
 from __future__ import annotations
 
 import csv
+from decimal import Decimal
 from pathlib import Path
 
 from agent_kit import (
@@ -48,10 +49,10 @@ def build_registry() -> ToolRegistry:
     )
     def query_billing() -> str:
         rows = _rows("billing_usage.csv")
-        total = sum(float(r["cost_usd"]) for r in rows)
-        per_service: dict[str, float] = {}
+        total = sum(Decimal(r["cost_usd"]) for r in rows)
+        per_service: dict[str, Decimal] = {}
         for r in rows:
-            per_service[r["service"]] = per_service.get(r["service"], 0.0) + float(r["cost_usd"])
+            per_service[r["service"]] = per_service.get(r["service"], Decimal(0)) + Decimal(r["cost_usd"])
         breakdown = ", ".join(f"{k} ${v:,.2f}" for k, v in sorted(per_service.items()))
         return f"total spend ${total:,.2f} across {len(rows)} usage rows ({breakdown})"
 

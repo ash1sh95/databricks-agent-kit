@@ -11,9 +11,17 @@ import sys
 from pathlib import Path
 
 from agent_kit import EvalRunner, load_dataset
-from examples.workspace_insight_agent import build_agent
+
+if __package__:
+    from .workspace_insight_agent import build_agent
+else:
+    from examples.workspace_insight_agent import build_agent
 
 DATASET = Path(__file__).parent.parent / "evals" / "dataset.jsonl"
+if __package__ == "agent_kit_demo":
+    import agent_kit_cases
+
+    DATASET = Path(agent_kit_cases.__file__).with_name("dataset.jsonl")
 
 
 def main() -> int:

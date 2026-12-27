@@ -17,7 +17,11 @@ from __future__ import annotations
 from typing import Protocol
 
 from agent_kit import Agent, MockModel
-from examples.workspace_insight_agent import build_registry
+
+if __package__:
+    from .workspace_insight_agent import build_registry
+else:
+    from examples.workspace_insight_agent import build_registry
 
 
 class Gate(Protocol):
@@ -46,13 +50,13 @@ def make_hook() -> tuple[Gate, str]:
     try:
         from agent_control_plane.gate import ControlPlaneGate  # type: ignore
 
-        gate = ControlPlaneGate()
+        gate = ControlPlaneGate(known_tools={"query_billing", "query_failed_jobs", "search_docs"})
 
         class _RealGate:
             def check(self, tool_name: str, args: dict) -> None:
                 from agent_control_plane.models import ToolCall  # type: ignore
 
-                decision = gate.evaluate(ToolCall(tool_name=tool_name, args=args,
+                decision = gate.evaluate(ToolCall(tool_name=tool_name, arguments=args,
                                                   case_id="gated-example", session_id="demo"))
                 if not decision.allowed:
                     raise PermissionError(f"control-plane: {decision.verdict} — {decision.reason}")
